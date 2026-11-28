@@ -5,16 +5,17 @@
 #include <sstream>
 #include <stdexcept>
 #include <cctype>
+#include <climits>
 class RPN
 {
 private:
-	void performOperation(std::stack<int> &stack, char c);
+	void performOperation(std::stack<long> &stack, char c);
 public:
 	RPN();
 	~RPN();
 	RPN(const RPN &other);
 	RPN &operator=(const RPN &other);
-	int Process(const std::string &str);
+	long Process(const std::string &str);
 };
 
 #endif

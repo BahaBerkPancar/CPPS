@@ -16,5 +16,4 @@ int main(int ac, char **av)
 	{
 		return (std::cerr << e.what() << std::endl, 1);
 	}
-
 }

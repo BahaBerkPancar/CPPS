@@ -14,9 +14,9 @@ RPN &RPN::operator=(const RPN &other)
 	return *this;
 }
 
-int RPN::Process(const std::string &str)
+long RPN::Process(const std::string &str)
 {
-	std::stack<int> stack;
+	std::stack<long> stack;
 	std::istringstream iss(str);
 	std::string tmp;
 	std::string operators = "+-*/";
@@ -34,14 +34,38 @@ int RPN::Process(const std::string &str)
 	return stack.top();
 }
 
-void RPN::performOperation(std::stack<int> &stack, char c)
+static bool overflows(long a, long b, char op)
+{
+	switch (op)
+	{
+	case '+':
+		return (b > 0 && a > LONG_MAX - b) || (b < 0 && a < LONG_MIN - b);
+	case '-':
+		return (b < 0 && a > LONG_MAX + b) || (b > 0 && a < LONG_MIN + b);
+	case '*':
+		if (a == 0 || b == 0)
+			return false;
+		if (a > 0 && b > 0)
+			return a > LONG_MAX / b;
+		if (a > 0 && b < 0)
+			return b < LONG_MIN / a;
+		if (a < 0 && b > 0)
+			return a < LONG_MIN / b;
+		return b < LONG_MAX / a;
+	}
+	return false;
+}
+
+void RPN::performOperation(std::stack<long> &stack, char c)
 {
 	if (stack.size() < 2)
 		throw std::runtime_error("Error: Insufficient values in expression.");
-	int b = stack.top();
+	long b = stack.top();
 	stack.pop();
-	int a = stack.top();
+	long a = stack.top();
 	stack.pop();
+	if (overflows(a, b, c))
+		throw std::runtime_error("Error: result out of range");
 	switch (c)
 	{
 	case '+':
@@ -56,10 +80,11 @@ void RPN::performOperation(std::stack<int> &stack, char c)
 	case '/':
 		if (b == 0)
 			throw std::runtime_error("Error: undefined division");
+		if (a == LONG_MIN && b == -1)
+			throw std::runtime_error("Error: result out of range");
 		stack.push(a / b);
 		break;
 	default:
 		throw std::runtime_error("Error: Unknown operator");
 	}
 }
-
