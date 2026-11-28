@@ -2,6 +2,7 @@
 #define PMERGEME_HPP
 
 #include <algorithm>
+#include <cctype>
 #include <cstdlib>
 #include <ctime>
 #include <deque>
@@ -26,55 +27,74 @@ private:
   }
 
   template <typename Container>
-  void insertionSort(Container &data, size_t start, size_t end) {
-    for (size_t i = start + 1; i <= end; i++) {
-      typename Container::value_type key = data[i];
-      size_t j = i;
-      while (j > start && data[j - 1] > key) {
-        data[j] = data[j - 1];
-        j--;
-      }
-      data[j] = key;
-    }
+  void fordJohnsonSort(Container &data)
+  {
+    size_t n = data.size();
+    Container indexes;
+    for (size_t i = 0; i < n; i++)
+      indexes.push_back(i);
+    sortIndexes(indexes, data);
+    Container sorted;
+    for (size_t i = 0; i < n; i++)
+      sorted.push_back(data[indexes[i]]);
+    data = sorted;
   }
 
   template <typename Container>
-  void fordJohnsonSort(Container &data) {
-    size_t n = data.size();
+  void sortIndexes(Container &indexes, const Container &data)
+  {
+    size_t n = indexes.size();
     if (n <= 1)
       return;
-    if (n <= 10) {
-      insertionSort(data, 0, n - 1);
-      return;
-    }
     Container larger;
-    Container smaller;
-    bool odd = (n % 2 != 0);
-    typename Container::value_type oddElement = 0;
-    if (odd)
-      oddElement = data[n - 1];
-    for (size_t i = 0; i < (n - (odd ? 1 : 0)) / 2; i++) {//
+    Container smaller(data.size());
+    for (size_t i = 0; i < n / 2; i++) {
       size_t num = i * 2;
-      if (data[num] > data[num + 1]) {
-        smaller.push_back(data[num]);
-        larger.push_back(data[num + 1]);
+      int first = indexes[num];
+      int second = indexes[num + 1];
+      if (data[first] < data[second])
+        std::swap(first, second);
+      larger.push_back(first);
+      smaller[first] = second;
+    }
+    sortIndexes(larger, data);
+    Container result;
+    result.push_back(smaller[larger[0]]);
+    for (size_t i = 0; i < larger.size(); i++)
+      result.push_back(larger[i]);
+    bool odd = (n % 2 != 0);
+    int oddElement = odd ? indexes[n - 1] : 0;
+    size_t total = larger.size() + (odd ? 1 : 0);
+    size_t previous = 1;
+    size_t current = 3;
+    while (previous < total) {
+      size_t last = std::min(current, total);
+      for (size_t i = last; i > previous; i--) {
+        int pending;
+        size_t end;
+        if (i > larger.size()) {
+          pending = oddElement;
+          end = result.size();
+        }
+        else {
+          pending = smaller[larger[i - 1]];
+          end = previous + last - 1;
+        }
+        size_t start = 0;
+        while (start < end) {
+          size_t middle = (start + end) / 2;
+          if (data[result[middle]] < data[pending])
+            start = middle + 1;
+          else
+            end = middle;
+        }
+        result.insert(result.begin() + start, pending);
       }
-      else {
-        smaller.push_back(data[num]);
-        larger.push_back(data[num + 1]);
-      }
+      size_t next = current + 2 * previous;
+      previous = current;
+      current = next;
     }
-    fordJohnsonSort(larger);
-    Container result = larger;
-    for (size_t i = 0; i < smaller.size(); i++) {
-      typename Container::iterator pos = std::lower_bound(result.begin(), result.end(), smaller[i]);
-      result.insert(pos, smaller[i]);
-    }
-    if (odd) {
-      typename Container::iterator pos = std::lower_bound(result.begin(), result.end(), oddElement);
-      result.insert(pos, oddElement);
-    }
-    data = result;
+    indexes = result;
   }
 
   bool isValidNumber(const std::string &str);
