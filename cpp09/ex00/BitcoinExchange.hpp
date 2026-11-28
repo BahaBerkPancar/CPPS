@@ -11,11 +11,11 @@ class BitcoinExchange {
 private:
 	std::map<std::string, double> exchangeRates;
 
-	void loadExchangeRates(const std::string& filename);
+	void loadExchangeRates(const std::string& filename, const std::string& fallback);
 	bool isLeapYear(int year) const;
 	double getExchangeRate(const std::string& date) const;
 public:
-	BitcoinExchange(const std::string& filename);
+	BitcoinExchange(const std::string& filename, const std::string& fallback = "");
 	BitcoinExchange(const BitcoinExchange& other);
 	BitcoinExchange& operator=(const BitcoinExchange& other);
 	void processInputFile(const std::string& filename) const;
